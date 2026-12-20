@@ -1,0 +1,14 @@
+[package]
+name = "openeyes"
+version = "1.0.0"
+edition = "2021"
+description = "OpenEyes - 开源实时看屏幕引擎：纯 Rust 零依赖的桌面视觉智能体决策层"
+license = "Apache-2.0"
+
+[dependencies]
+# 零依赖：全部基于 Rust std
+
+[profile.release]
+opt-level = 2
+strip = true
+lto = true

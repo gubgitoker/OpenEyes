@@ -1,0 +1,6 @@
+/target/
+*.env
+llama-api-key.txt
+*.log
+__pycache__/
+.DS_Store
