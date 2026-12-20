@@ -6,7 +6,7 @@
 //! 实现策略（保持内核零依赖，不引 image/scrot crate）：
 //!   - Windows：PowerShell + System.Drawing.CopyFromScreen（系统自带 .NET，无第三方）
 //!   - Linux ：按优先级 scrot / import(ImageMagick) / gnome-screenshot / xwd
-//!   - macOS ：screencapture（系统自带）
+//!   - 仅支持 Windows / Linux 两大桌面平台（不做 macOS）。
 //!   - 命令缺失时优雅降级，返回结构化提示，不 panic、不中断主流程。
 //!
 //! 这些是"被 Rust 调度的系统截图命令"，不是调度者——符合全 Rust 主程序路线。
@@ -65,13 +65,6 @@ fn capture_to(path: &PathBuf, region: Option<(i64, i64, i64, i64)>) -> Result<Pa
                 ),
             };
             run("powershell", &["-NoProfile", "-Command", &ps])?;
-        }
-        platform::Os::MacOS => {
-            if let Some((x, y, w, h)) = region {
-                run("screencapture", &["-x", "-R", &format!("{},{},{},{}", x, y, w, h), &p])?;
-            } else {
-                run("screencapture", &["-x", &p])?;
-            }
         }
         _ => {
             // Linux：优先 scrot，其次 import，其次 gnome-screenshot，最后 xwd
@@ -210,7 +203,6 @@ pub fn status() -> Json {
     m.insert("backend".into(), Json::Str("rust-std-capture".into()));
     let tool = match platform::current_os() {
         platform::Os::Windows => "powershell(System.Drawing)",
-        platform::Os::MacOS => "screencapture",
         _ => which_available(&["scrot", "import", "gnome-screenshot", "xwd"])
             .map(|s| Box::leak(s.into_boxed_str()) as &'static str)
             .unwrap_or("(无：需安装截图工具)"),

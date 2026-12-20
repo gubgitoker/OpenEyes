@@ -1,6 +1,6 @@
 [package]
 name = "openeyes"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "OpenEyes - 开源实时看屏幕引擎：纯 Rust 零依赖的桌面视觉智能体决策层"
 license = "Apache-2.0"

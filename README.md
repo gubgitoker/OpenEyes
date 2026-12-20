@@ -51,15 +51,24 @@ export AOS_VISION_KEY=你的key   # 可选，仅内存环境变量
 ./openeyes engine '{"op":"run","steps":[{"text":"向下滚动"},{"verb":"click","target":"外观"}]}'
 ```
 
-## 接入本地模型
+## 接入模型（本地 + 云端厂商）
 
-OpenEyes 只发 OpenAI 兼容的 `/v1/chat/completions` 请求（multimodal image_url）。任何本地端点都行：
+OpenEyes 只发 OpenAI 兼容的 `/v1/chat/completions` 请求（multimodal image_url）。本地与云端都支持：
 
 - **llama.cpp server** — `llama-server -m qwen2.5-vl-Q4.gguf --port 8080`
 - **Ollama** — `ollama serve`，端点 `http://127.0.0.1:11434/v1/chat/completions`
-- **任意 OpenAI 兼容视觉服务**
+- **云端厂商** — OpenAI / 通义 / 智谱 / DeepSeek / Moonshot 等，`https://` 端点走系统自带 curl 的 TLS 通道（v1.1.0+）
 
-> 沙箱无 TLS 时，云端 `https://` 端点会优雅降级并提示用本地 http 端点。生产环境可经桥接层加 TLS。
+> v1.1.0 起云端 `https://` 不再降级：通过系统 curl 打通 TLS（Win10+ / Linux 普遍自带），零第三方 crate 依赖。密钥从 `AOS_VISION_KEY` 或 `api_key` 参数读取，经 stdin 传给 curl，不落盘、不进命令行。
+>
+> ```bash
+> export AOS_VISION_URL="https://api.openai.com/v1/chat/completions"
+> export AOS_VISION_MODEL="gpt-4o-mini"
+> export AOS_VISION_KEY="sk-..."
+> openeyes ask --prompt "描述屏幕"
+> ```
+>
+> 仅支持 Windows / Linux 两大桌面平台（不做 macOS）。
 
 ## 嵌入 Agentic OS
 
@@ -98,7 +107,7 @@ let r = engine::call(&json::parse(r#"{"op":"shortcut","text":"保存"}"#).unwrap
 
 ```bash
 cargo test
-# 22 passed（引擎 8 + JSON + HTTP/SSRF + 截屏降级 + 视觉解析）
+# 24 passed（引擎 8 + JSON + HTTP/SSRF + HTTPS/curl 通道 + 截屏降级 + 视觉解析）
 ```
 
 ## 边界与诚实说明

@@ -1,13 +1,14 @@
 //! 视觉理解（"眼睛"的另一半）——零依赖 std，组 OpenAI 兼容 vision 请求。
 //!
 //! 职责：把截图(base64) + 文本提示，打包成 OpenAI 兼容 /chat/completions 的
-//! image_url 多模态请求，经 http.rs 送到本地 llama.cpp / Ollama / vLLM 视觉端点，
+//! image_url 多模态请求，经 http.rs 送到本地或云端视觉端点，
 //! 再把模型返回的文字（描述/坐标判断/下一步）解析出来。
 //!
 //! 边界（如实说明）：
 //!   - Rust 只做"抓图 + 组请求 + 解析"，不做图像推理——推理在多模态模型里。
-//!   - http.rs 仅支持 http://，故本地端点（127.0.0.1，如 llama.cpp server）可直接原生；
-//!     云端 https（GPT-4o 等）因 std 无 TLS，返回结构化降级提示，由上层桥接或外部 TLS 工具处理。
+//!   - 协议层 OpenAI 兼容：本地端点走 std http（llama.cpp/Ollama 127.0.0.1），
+//!     云端厂商（OpenAI/通义/智谱/DeepSeek 等）走系统 curl 的 https 通道（v1.1.0+）。
+//!   - 密钥从 AOS_VISION_KEY 环境变量读取，经 curl stdin 传入，不落盘、不进命令行。
 //!   - 这符合"模型只出 JSON、工具结构化"的路线：vision.ask 是原子工具，输入图片+问题，输出文字。
 
 use crate::json::{self, Json};
@@ -111,25 +112,24 @@ pub fn ask(args: &Json) -> Json {
 
     if image_b64.is_empty() { return err("图片 base64 为空"); }
 
-    // https 降级：std 无 TLS
-    if url.to_lowercase().starts_with("https://") {
-        let mut m = BTreeMap::new();
-        m.insert("ok".into(), Json::Bool(false));
-        m.insert("degraded".into(), Json::Bool(true));
-        m.insert("error".into(), Json::Str("云端 https 视觉端点需 TLS：std 无内置 TLS，请用本地 http 端点(llama.cpp/Ollama) 或配置桥接".into()));
-        m.insert("hint".into(), Json::Str("本地端点示例：AOS_VISION_URL=http://127.0.0.1:8080/v1/chat/completions".into()));
-        return Json::Obj(m);
-    }
-
     let body = build_request_body(&model, prompt, &image_b64, max_tokens);
     let mut headers = BTreeMap::new();
     headers.insert("Content-Type".into(), "application/json".into());
-    if let Ok(key) = std::env::var("AOS_VISION_KEY") {
+    // 密钥：优先参数 api_key，其次环境变量；经 curl stdin 传入，不落盘、不进命令行
+    let key = args.str_or("api_key", "").to_string();
+    let key = if key.is_empty() { std::env::var("AOS_VISION_KEY").unwrap_or_default() } else { key };
+    if !key.is_empty() {
         headers.insert("Authorization".into(), format!("Bearer {}", key));
     }
 
-    // 用 request_local：本地 llama.cpp/Ollama 端点在环回地址，需放行；云元数据仍被拦截
-    match http::request_local("POST", &url, &headers, Some(&body)) {
+    // 按 scheme 自动选通道：本地 http 放行环回(std)；云端 https 走系统 curl(TLS)。
+    let is_cloud = url.to_lowercase().starts_with("https://");
+    let resp = if is_cloud {
+        http::request("POST", &url, &headers, Some(&body))
+    } else {
+        http::request_local("POST", &url, &headers, Some(&body))
+    };
+    match resp {
         Ok((status, text)) => {
             let parsed = json::parse(text.trim()).unwrap_or(Json::Str(text.clone()));
             let answer = extract_text(&parsed);
@@ -165,7 +165,8 @@ pub fn status() -> Json {
     m.insert("backend".into(), Json::Str("rust-std-vision".into()));
     m.insert("default_url".into(), Json::Str(default_url()));
     m.insert("default_model".into(), Json::Str(default_model()));
-    m.insert("https".into(), Json::Str("降级(需桥接/TLS)".into()));
+    m.insert("https".into(), Json::Str("支持(系统curl TLS)".into()));
+    m.insert("channels".into(), Json::Str("local=std-http, cloud=curl-https".into()));
     Json::Obj(m)
 }
 
@@ -214,8 +215,9 @@ mod tests {
     }
 
     #[test]
-    fn https_degrades() {
+    fn https_no_longer_degrades() {
+        // v1.1.0：云端 https 走 curl，不再返回 degraded=true
         let r = ask(&json::parse(r#"{"image":"data:image/png;base64,QUJD","url":"https://api.openai.com/v1/chat/completions"}"#).unwrap());
-        assert_eq!(r.get("degraded").unwrap().as_bool(), Some(true));
+        assert_ne!(r.get("degraded").and_then(|x| x.as_bool()), Some(true));
     }
 }

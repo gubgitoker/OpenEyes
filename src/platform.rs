@@ -1,5 +1,5 @@
 //! 跨平台系统抽象层。
-//! 统一封装 Windows / Linux / macOS 的底层差异，上层能力一次开发全平台运行。
+//! 统一封装 Windows / Linux 的底层差异（本项目仅支持这两大桌面平台，不做 macOS）。
 //! 内核零依赖，仅用 std；驱动级键鼠/内核调用通过插件按需加载（见 plugin.rs）。
 
 use std::path::PathBuf;
@@ -9,15 +9,13 @@ use std::process::{Command, Output};
 pub enum Os {
     Windows,
     Linux,
-    MacOS,
     Other,
 }
 
 pub fn current_os() -> Os {
     #[cfg(target_os = "windows")] { Os::Windows }
     #[cfg(target_os = "linux")]   { Os::Linux }
-    #[cfg(target_os = "macos")]   { Os::MacOS }
-    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))] { Os::Other }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))] { Os::Other }
 }
 
 impl Os {
@@ -25,7 +23,6 @@ impl Os {
         match self {
             Os::Windows => "windows",
             Os::Linux => "linux",
-            Os::MacOS => "macos",
             Os::Other => "other",
         }
     }

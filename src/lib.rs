@@ -1,12 +1,13 @@
-//! OpenEyes v1.0.0 — 开源实时看屏幕引擎
+//! OpenEyes v1.1.0 — 开源实时看屏幕引擎
 //!
 //! 纯 Rust 零依赖。自动截图 + 多模态视觉问答 + 桌面智能体决策。
 //! 可独立 CLI 运行，也可作为库嵌入 Agentic OS 内核（native 工具）。
+//! 仅支持 Windows / Linux 两大桌面平台（不做 macOS）。
 //!
 //! 架构（全部 std，无第三方 crate）：
 //!   json.rs     极简 JSON 值 + 解析器
-//!   platform.rs 跨平台命令执行（Win/Linux/macOS）
-//!   http.rs     HTTP/1.1 + SSRF 防护 + 本地端点放行
+//!   platform.rs 跨平台命令执行（Windows/Linux）
+//!   http.rs     HTTP/1.1(std) + HTTPS(系统curl) + SSRF 防护 + 本地端点放行
 //!   screen.rs   原生截屏（区域/全屏/轮询 watch）
 //!   vision.rs   多模态视觉问答（OpenAI 兼容 / 本地端点）
 //!   engine.rs   决策引擎（短路/双脑/门控/接管/版本/重观察）
@@ -23,7 +24,7 @@ pub mod screen;
 pub mod vision;
 pub mod engine;
 
-pub const VERSION: &str = "1.0.0";
+pub const VERSION: &str = "1.1.0";
 pub const NAME: &str = "OpenEyes";
 
 /// 统一调用入口（op 分发到各模块）

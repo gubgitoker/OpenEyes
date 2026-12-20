@@ -1,4 +1,4 @@
-//! OpenEyes 决策引擎（v1.0.0）
+//! OpenEyes 决策引擎（v1.1.0）
 //!
 //! 纯 std、零依赖。把四类桌面智能体的核心机制整合成一个可嵌入的状态机：
 //!   - Freefall       : 即时命令短路（不调模型）+ 逐行命令解析 + 安全门控
@@ -105,7 +105,7 @@ impl Engine {
     fn status(&self) -> Json {
         obj(vec![
             ("engine", s("OpenEyes")),
-            ("version", s("1.0.0")),
+            ("version", s("1.1.0")),
             ("instruction_version", n(self.version as i64)),
             ("frame_seq", n(self.frame_seq as i64)),
             ("frame_version", n(self.frame_version as i64)),
