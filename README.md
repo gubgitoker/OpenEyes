@@ -24,6 +24,10 @@ OpenAI 的 Skydive 能实时操作电脑，但闭源、锁自家模型、$100/�
 | DeskDive | 物理接管暂停 + 高危确认 + 五角色路由 | `engine.rs` `takeover/confirm/route_role` |
 | OpenSky | 浏览器快捷键旁路 | `engine.rs` 内置短路表 |
 
+## 仓库
+
+GitHub：https://github.com/gubgitoker/OpenEyes （公开，Apache-2.0）
+
 ## 快速开始
 
 ```bash
